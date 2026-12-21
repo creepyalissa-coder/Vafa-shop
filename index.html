@@ -184,4 +184,325 @@
       position: fixed;
       inset: 0;
       background: rgba(0,0,0,0.4);
-      display
+      display: none;
+      justify-content: flex-end;
+      z-index: 50;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(420px, 100%);
+      background: var(--card);
+      height: 100%;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+    }
+    .cart-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .qty-box { display: inline-flex; align-items: center; gap: 6px; }
+    .qty-box button {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .checkout-form {
+      display: grid;
+      gap: 10px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+    .checkout-form input, .checkout-form select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: #fff;
+    }
+    .submit-btn {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .submit-btn:hover { background: var(--accent-dark); }
+    .msg {
+      background: var(--soft);
+      color: var(--accent-dark);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    footer {
+      margin-top: 36px;
+      border-top: 1px solid var(--line);
+      background: var(--card);
+      padding: 20px 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#">
+        <strong>موبایل وفایی</strong>
+        <small>Vafa I shop • @MOBILEVAFEA</small>
+      </a>
+      <button class="cart-btn" id="openCartBtn" type="button">
+        سبد خرید <span class="badge" id="cartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-box">
+        <div>
+          <h1>خرید گوشی ساده، شفاف و بدون دردسر</h1>
+          <p>موجودی آماده تحویل در مشهد (کوی سیدی، نبش خلج ۱۴) و ارسال به سراسر کشور. انتخاب کن، به سبد اضافه کن و سفارش بده.</p>
+          <div class="trust-row">
+            <span class="pill">ضمانت اصالت (#7777*)</span>
+            <span class="pill">تحویل آنی</span>
+            <span class="pill">نقد و اقساط</span>
+          </div>
+        </div>
+        <div>
+          <a class="cat-btn active" href="https://t.me/MOBILEVAFEA" target="_blank" rel="noopener">استعلام در تلگرام</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="cats" id="categoryTabs">
+        <button class="cat-btn active" data-cat="all" type="button">همه</button>
+        <button class="cat-btn" data-cat="iphone" type="button">آیفون</button>
+        <button class="cat-btn" data-cat="android" type="button">اندروید</button>
+        <button class="cat-btn" data-cat="feature" type="button">دکمه‌ای</button>
+      </div>
+      <input class="search" id="searchInput" type="search" placeholder="جستجوی مدل گوشی..." />
+    </div>
+
+    <section class="grid" id="productGrid"></section>
+  </main>
+
+  <div class="drawer-backdrop" id="cartDrawer" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-label="سبد خرید">
+      <div class="drawer-head">
+        <strong>سبد خرید</strong>
+        <button class="cat-btn" id="closeCartBtn" type="button">بستن</button>
+      </div>
+      <div id="cartItems"></div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;">
+        <span>جمع کل:</span>
+        <span id="cartTotal">۰ تومان</span>
+      </div>
+
+      <form class="checkout-form" id="orderForm">
+        <input id="customerName" type="text" placeholder="نام و نام خانوادگی" required />
+        <input id="customerPhone" type="tel" placeholder="شماره موبایل (مثلاً 0915...)" required />
+        <select id="payMethod">
+          <option value="ارسال سفارش به تلگرام (@MOBILEVAFEA)">ارسال مستقیم سفارش به تلگرام</option>
+          <option value="درگاه اینترنتی (آماده اتصال)">پرداخت آنلاین (درگاه اینترنتی)</option>
+          <option value="اقساطی (نیاز به استعلام اعتبار)">خرید اقساطی (استعلام اعتبار)</option>
+          <option value="تحویل حضوری در مشهد">پرداخت در محل / تحویل حضوری</option>
+        </select>
+        <button class="submit-btn" type="submit">ثبت سفارش</button>
+        <div class="msg" id="orderMsg"></div>
+      </form>
+    </aside>
+  </div>
+
+  <footer>
+    <div class="wrap footer-row">
+      <div><strong>موبایل وفایی</strong> — مشهد، کوی سیدی، نبش خلج ۱۴</div>
+      <div>پشتیبانی: 09052664054 | تلگرام: @MOBILEVAFEA</div>
+    </div>
+  </footer>
+
+  <script>
+    const PRODUCTS = [
+      { id: 1, name: "Samsung Galaxy S26 Ultra", cat: "android", kind: "اندروید", spec: "۲۵۶ گیگ • رم ۱۲ • 5G", price: 452688959 },
+      { id: 2, name: "iPhone 16", cat: "iphone", kind: "آیفون", spec: "۱۲۸ گیگ • پک اصلی", price: 185000000 },
+      { id: 3, name: "iPhone 13", cat: "iphone", kind: "آیفون", spec: "۱۲۸ گیگ • استعلام اصالت", price: 112000000 },
+      { id: 4, name: "Nokia 130 Music", cat: "feature", kind: "دکمه‌ای", spec: "اسپیکر قوی • باتری چندروزه", price: 5361930 },
+      { id: 5, name: "Nokia 125", cat: "feature", kind: "دکمه‌ای", spec: "دوسیم‌کارت • مقاوم", price: 4790969 },
+      { id: 6, name: "Hanofer 2760 Flip", cat: "feature", kind: "دکمه‌ای", spec: "تاشو • دکمه‌های درشت", price: 4332161 },
+      { id: 7, name: "TCH Nova", cat: "feature", kind: "دکمه‌ای", spec: "اقتصادی • رادیو و چراغ‌قوه", price: 5259972 },
+      { id: 8, name: "Redmi Note 15", cat: "android", kind: "اندروید", spec: "۲۵۶ گیگ • میان‌رده پرفروش", price: 28000000 }
+    ];
+
+    let activeCat = "all";
+    let query = "";
+    let cart = [];
+
+    const fmt = (n) => n.toLocaleString("fa-IR") + " تومان";
+
+    function renderProducts() {
+      const grid = document.getElementById("productGrid");
+      const list = PRODUCTS.filter(p => {
+        const matchCat = activeCat === "all" || p.cat === activeCat;
+        const matchQ = !query || p.name.toLowerCase().includes(query) || p.spec.includes(query);
+        return matchCat && matchQ;
+      });
+
+      grid.innerHTML = list.map(p => `
+        <article class="card">
+          <div class="card-top">
+            <span>${p.kind}</span>
+            <span>موجود</span>
+          </div>
+          <h3>${p.name}</h3>
+          <p class="specs">${p.spec}</p>
+          <div class="price-row">
+            <div class="price">
+              <strong>${fmt(p.price)}</strong>
+              <small>نقدی</small>
+            </div>
+            <button class="add-btn" type="button" onclick="addToCart(${p.id})">افزودن</button>
+          </div>
+        </article>
+      `).join("") || "<p>مدلی با این مشخصات پیدا نشد.</p>";
+    }
+
+    function addToCart(id) {
+      const found = cart.find(i => i.id === id);
+      if (found) found.qty += 1;
+      else cart.push({ id, qty: 1 });
+      renderCart();
+      openCart();
+    }
+
+    function changeQty(id, delta) {
+      const item = cart.find(i => i.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+      renderCart();
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cartItems");
+      const countEl = document.getElementById("cartCount");
+      const totalEl = document.getElementById("cartTotal");
+
+      const totalQty = cart.reduce((s, i) => s + i.qty, 0);
+      const totalPrice = cart.reduce((s, i) => {
+        const p = PRODUCTS.find(x => x.id === i.id);
+        return s + (p ? p.price * i.qty : 0);
+      }, 0);
+
+      countEl.textContent = totalQty.toLocaleString("fa-IR");
+      totalEl.textContent = fmt(totalPrice);
+
+      if (!cart.length) {
+        container.innerHTML = "<p style='color:var(--muted)'>سبد خرید خالی است.</p>";
+        return;
+      }
+
+      container.innerHTML = cart.map(i => {
+        const p = PRODUCTS.find(x => x.id === i.id);
+        return `
+          <div class="cart-item">
+            <div>
+              <div style="font-weight:700;font-size:0.92rem">${p.name}</div>
+              <div style="font-size:0.8rem;color:var(--muted)">${fmt(p.price * i.qty)}</div>
+            </div>
+            <div class="qty-box">
+              <button type="button" onclick="changeQty(${p.id}, -1)">-</button>
+              <span>${i.qty}</span>
+              <button type="button" onclick="changeQty(${p.id}, 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const drawer = document.getElementById("cartDrawer");
+    const openCart = () => { drawer.classList.add("open"); drawer.setAttribute("aria-hidden", "false"); };
+    const closeCart = () => { drawer.classList.remove("open"); drawer.setAttribute("aria-hidden", "true"); };
+
+    document.getElementById("openCartBtn").addEventListener("click", openCart);
+    document.getElementById("closeCartBtn").addEventListener("click", closeCart);
+    drawer.addEventListener("click", (e) => { if (e.target === drawer) closeCart(); });
+
+    document.querySelectorAll(".cat-btn[data-cat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".cat-btn[data-cat]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCat = btn.dataset.cat;
+        renderProducts();
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      query = e.target.value.trim().toLowerCase();
+      renderProducts();
+    });
+
+    document.getElementById("orderForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("orderMsg");
+      if (!cart.length) {
+        msg.style.display = "block";
+        msg.textContent = "ابتدا حداقل یک گوشی به سبد خرید اضافه کنید.";
+        return;
+      }
+      const name = document.getElementById("customerName").value.trim();
+      const phone = document.getElementById("customerPhone").value.trim();
+      const method = document.getElementById("payMethod").value;
+      const lines = cart.map(i => {
+        const p = PRODUCTS.find(x => x.id === i.id);
+        return `- ${p.name} × ${i.qty} (${fmt(p.price * i.qty)})`;
+      }).join("\n");
+      const summary = `سفارش جدید موبایل وفایی:\nنام: ${name}\nشماره: ${phone}\nروش: ${method}\n${lines}`;
+
+      msg.style.display = "block";
+      msg.textContent = `سفارش ${name} آماده شد (${method}). متن سفارش در تلگرام یا هماهنگی پشتیبانی قابل ارسال است.`;
+
+      if (method.includes("تلگرام")) {
+        const tgUrl = "https://t.me/MOBILEVAFEA?text=" + encodeURIComponent(summary);
+        window.open(tgUrl, "_blank", "noopener");
+      }
+      cart = [];
+      renderCart();
+    });
+
+    renderProducts();
+    renderCart();
+  </script>
+</body>
+</html>
+
