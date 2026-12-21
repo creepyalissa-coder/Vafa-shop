@@ -107,6 +107,12 @@
       justify-content: space-between;
       margin: 18px 0;
     }
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
     .cats { display: flex; flex-wrap: wrap; gap: 6px; }
     .cat-btn {
       border: 1px solid var(--line);
@@ -122,12 +128,12 @@
       color: #fff;
       border-color: var(--accent);
     }
-    .search {
+    .search, .sort-select {
       border: 1px solid var(--line);
       background: var(--card);
       border-radius: 10px;
       padding: 8px 12px;
-      min-width: 230px;
+      min-width: 180px;
     }
 
     .grid {
@@ -154,6 +160,14 @@
     }
     .card h3 { margin: 0; font-size: 1.03rem; }
     .specs { margin: 0; color: var(--muted); font-size: 0.86rem; }
+    .note-tag {
+      font-size: 0.76rem;
+      color: var(--accent-dark);
+      background: var(--soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      align-self: flex-start;
+    }
     .price-row {
       margin-top: auto;
       padding-top: 10px;
@@ -206,6 +220,16 @@
       border-bottom: 1px solid var(--line);
       padding-bottom: 10px;
     }
+    .drawer-actions { display: flex; gap: 6px; align-items: center; }
+    .clear-btn {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
     .cart-item {
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -249,6 +273,16 @@
       cursor: pointer;
     }
     .submit-btn:hover { background: var(--accent-dark); }
+    .copy-btn {
+      background: var(--soft);
+      color: var(--accent-dark);
+      border: 1px solid #cce2da;
+      border-radius: 10px;
+      padding: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+    }
     .msg {
       background: var(--soft);
       color: var(--accent-dark);
@@ -256,6 +290,7 @@
       padding: 10px 12px;
       font-size: 0.88rem;
       display: none;
+      white-space: pre-line;
     }
 
     footer {
@@ -312,7 +347,14 @@
         <button class="cat-btn" data-cat="android" type="button">اندروید</button>
         <button class="cat-btn" data-cat="feature" type="button">دکمه‌ای</button>
       </div>
-      <input class="search" id="searchInput" type="search" placeholder="جستجوی مدل گوشی..." />
+      <div class="toolbar-right">
+        <select class="sort-select" id="sortSelect" aria-label="مرتب‌سازی">
+          <option value="default">مرتب‌سازی پیش‌فرض</option>
+          <option value="price-asc">ارزان‌ترین</option>
+          <option value="price-desc">گران‌ترین</option>
+        </select>
+        <input class="search" id="searchInput" type="search" placeholder="جستجوی مدل گوشی..." />
+      </div>
     </div>
 
     <section class="grid" id="productGrid"></section>
@@ -322,7 +364,10 @@
     <aside class="drawer" role="dialog" aria-label="سبد خرید">
       <div class="drawer-head">
         <strong>سبد خرید</strong>
-        <button class="cat-btn" id="closeCartBtn" type="button">بستن</button>
+        <div class="drawer-actions">
+          <button class="clear-btn" id="clearCartBtn" type="button">خالی کردن</button>
+          <button class="cat-btn" id="closeCartBtn" type="button">بستن</button>
+        </div>
       </div>
       <div id="cartItems"></div>
       <div style="display:flex;justify-content:space-between;font-weight:700;">
@@ -340,6 +385,7 @@
           <option value="تحویل حضوری در مشهد">پرداخت در محل / تحویل حضوری</option>
         </select>
         <button class="submit-btn" type="submit">ثبت سفارش</button>
+        <button class="copy-btn" id="copyOrderBtn" type="button">کپی متن سفارش</button>
         <div class="msg" id="orderMsg"></div>
       </form>
     </aside>
@@ -353,30 +399,50 @@
   </footer>
 
   <script>
+    const STORAGE_KEY = "vafa_shop_cart_v1";
     const PRODUCTS = [
-      { id: 1, name: "Samsung Galaxy S26 Ultra", cat: "android", kind: "اندروید", spec: "۲۵۶ گیگ • رم ۱۲ • 5G", price: 452688959 },
-      { id: 2, name: "iPhone 16", cat: "iphone", kind: "آیفون", spec: "۱۲۸ گیگ • پک اصلی", price: 185000000 },
-      { id: 3, name: "iPhone 13", cat: "iphone", kind: "آیفون", spec: "۱۲۸ گیگ • استعلام اصالت", price: 112000000 },
-      { id: 4, name: "Nokia 130 Music", cat: "feature", kind: "دکمه‌ای", spec: "اسپیکر قوی • باتری چندروزه", price: 5361930 },
-      { id: 5, name: "Nokia 125", cat: "feature", kind: "دکمه‌ای", spec: "دوسیم‌کارت • مقاوم", price: 4790969 },
-      { id: 6, name: "Hanofer 2760 Flip", cat: "feature", kind: "دکمه‌ای", spec: "تاشو • دکمه‌های درشت", price: 4332161 },
-      { id: 7, name: "TCH Nova", cat: "feature", kind: "دکمه‌ای", spec: "اقتصادی • رادیو و چراغ‌قوه", price: 5259972 },
-      { id: 8, name: "Redmi Note 15", cat: "android", kind: "اندروید", spec: "۲۵۶ گیگ • میان‌رده پرفروش", price: 28000000 }
+      { id: 1, name: "Samsung Galaxy S26 Ultra", cat: "android", kind: "اندروید", spec: "۲۵۶ گیگ • رم ۱۲ • 5G", price: 452688959, note: "نقد و اقساط" },
+      { id: 2, name: "iPhone 16", cat: "iphone", kind: "آیفون", spec: "۱۲۸ گیگ • پک اصلی", price: 185000000, note: "" },
+      { id: 3, name: "iPhone 13", cat: "iphone", kind: "آیفون", spec: "۱۲۸ گیگ • استعلام اصالت", price: 112000000, note: "" },
+      { id: 4, name: "Nokia 130 Music", cat: "feature", kind: "دکمه‌ای", spec: "اسپیکر قوی • باتری چندروزه", price: 5361930, note: "" },
+      { id: 5, name: "Nokia 125", cat: "feature", kind: "دکمه‌ای", spec: "دوسیم‌کارت • مقاوم", price: 4790969, note: "" },
+      { id: 6, name: "Hanofer 2760 Flip", cat: "feature", kind: "دکمه‌ای", spec: "تاشو • دکمه‌های درشت", price: 4332161, note: "" },
+      { id: 7, name: "TCH Nova", cat: "feature", kind: "دکمه‌ای", spec: "اقتصادی • رادیو و چراغ‌قوه", price: 5259972, note: "" },
+      { id: 8, name: "Redmi Note 15", cat: "android", kind: "اندروید", spec: "۲۵۶ گیگ • میان‌رده پرفروش", price: 28000000, note: "" }
     ];
 
     let activeCat = "all";
     let query = "";
-    let cart = [];
+    let sortMode = "default";
+    let lastOrderSummary = "";
+    let cart = loadCart();
 
     const fmt = (n) => n.toLocaleString("fa-IR") + " تومان";
 
+    function loadCart() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = JSON.parse(raw || "[]");
+        return Array.isArray(parsed) ? parsed.filter(i => PRODUCTS.some(p => p.id === i.id) && i.qty > 0) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCart() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cart)); } catch {}
+    }
+
     function renderProducts() {
       const grid = document.getElementById("productGrid");
-      const list = PRODUCTS.filter(p => {
+      let list = PRODUCTS.filter(p => {
         const matchCat = activeCat === "all" || p.cat === activeCat;
         const matchQ = !query || p.name.toLowerCase().includes(query) || p.spec.includes(query);
         return matchCat && matchQ;
       });
+
+      if (sortMode === "price-asc") list = [...list].sort((a, b) => a.price - b.price);
+      if (sortMode === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
 
       grid.innerHTML = list.map(p => `
         <article class="card">
@@ -386,6 +452,7 @@
           </div>
           <h3>${p.name}</h3>
           <p class="specs">${p.spec}</p>
+          ${p.note ? `<span class="note-tag">${p.note}</span>` : ""}
           <div class="price-row">
             <div class="price">
               <strong>${fmt(p.price)}</strong>
@@ -401,6 +468,7 @@
       const found = cart.find(i => i.id === id);
       if (found) found.qty += 1;
       else cart.push({ id, qty: 1 });
+      saveCart();
       renderCart();
       openCart();
     }
@@ -410,6 +478,13 @@
       if (!item) return;
       item.qty += delta;
       if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+      saveCart();
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      saveCart();
       renderCart();
     }
 
@@ -456,6 +531,7 @@
 
     document.getElementById("openCartBtn").addEventListener("click", openCart);
     document.getElementById("closeCartBtn").addEventListener("click", closeCart);
+    document.getElementById("clearCartBtn").addEventListener("click", clearCart);
     drawer.addEventListener("click", (e) => { if (e.target === drawer) closeCart(); });
 
     document.querySelectorAll(".cat-btn[data-cat]").forEach(btn => {
@@ -467,14 +543,30 @@
       });
     });
 
+    document.getElementById("sortSelect").addEventListener("change", (e) => {
+      sortMode = e.target.value;
+      renderProducts();
+    });
+
     document.getElementById("searchInput").addEventListener("input", (e) => {
       query = e.target.value.trim().toLowerCase();
       renderProducts();
     });
 
+    document.getElementById("copyOrderBtn").addEventListener("click", async () => {
+      if (!lastOrderSummary) return;
+      try {
+        await navigator.clipboard.writeText(lastOrderSummary);
+        document.getElementById("copyOrderBtn").textContent = "کپی شد ✓";
+      } catch {
+        document.getElementById("copyOrderBtn").textContent = "امکان کپی خودکار نبود";
+      }
+    });
+
     document.getElementById("orderForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const msg = document.getElementById("orderMsg");
+      const copyBtn = document.getElementById("copyOrderBtn");
       if (!cart.length) {
         msg.style.display = "block";
         msg.textContent = "ابتدا حداقل یک گوشی به سبد خرید اضافه کنید.";
@@ -483,21 +575,26 @@
       const name = document.getElementById("customerName").value.trim();
       const phone = document.getElementById("customerPhone").value.trim();
       const method = document.getElementById("payMethod").value;
+      const totalPrice = cart.reduce((s, i) => {
+        const p = PRODUCTS.find(x => x.id === i.id);
+        return s + (p ? p.price * i.qty : 0);
+      }, 0);
       const lines = cart.map(i => {
         const p = PRODUCTS.find(x => x.id === i.id);
         return `- ${p.name} × ${i.qty} (${fmt(p.price * i.qty)})`;
       }).join("\n");
-      const summary = `سفارش جدید موبایل وفایی:\nنام: ${name}\nشماره: ${phone}\nروش: ${method}\n${lines}`;
+      lastOrderSummary = `سفارش جدید موبایل وفایی:\nنام: ${name}\nشماره: ${phone}\nروش: ${method}\n${lines}\nجمع کل: ${fmt(totalPrice)}`;
 
       msg.style.display = "block";
-      msg.textContent = `سفارش ${name} آماده شد (${method}). متن سفارش در تلگرام یا هماهنگی پشتیبانی قابل ارسال است.`;
+      msg.textContent = `سفارش ${name} آماده شد (${method}). متن سفارش را می‌توانید کپی یا در تلگرام ارسال کنید.`;
+      copyBtn.style.display = "block";
+      copyBtn.textContent = "کپی متن سفارش";
 
       if (method.includes("تلگرام")) {
-        const tgUrl = "https://t.me/MOBILEVAFEA?text=" + encodeURIComponent(summary);
+        const tgUrl = "https://t.me/MOBILEVAFEA?text=" + encodeURIComponent(lastOrderSummary);
         window.open(tgUrl, "_blank", "noopener");
       }
-      cart = [];
-      renderCart();
+      clearCart();
     });
 
     renderProducts();
@@ -505,4 +602,3 @@
   </script>
 </body>
 </html>
-
